@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Gulafshan.Identity.Application/Gulafshan.Identity.Application.csproj" />
+    <Project Path="src/Gulafshan.Identity.Domain/Gulafshan.Identity.Domain.csproj" />
+    <Project Path="src/Gulafshan.Identity.Infrastructure/Gulafshan.Identity.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Gulafshan.Identity.ArchitectureTests/Gulafshan.Identity.ArchitectureTests.csproj" />
+    <Project Path="tests/Gulafshan.Identity.IntegrationTests/Gulafshan.Identity.IntegrationTests.csproj" />
+    <Project Path="tests/Gulafshan.Identity.UnitTests/Gulafshan.Identity.UnitTests.csproj" />
+  </Folder>
+  <Project Path="Gulafshan.Identity.API/Gulafshan.Identity.API.csproj" />
+</Solution>

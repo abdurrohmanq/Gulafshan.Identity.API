@@ -1,0 +1,6 @@
+@Gulafshan.Identity.API_HostAddress = http://localhost:5145
+
+GET {{Gulafshan.Identity.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
