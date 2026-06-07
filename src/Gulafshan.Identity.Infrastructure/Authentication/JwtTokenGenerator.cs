@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using Gulafshan.Identity.Application.Common;
 using Gulafshan.Identity.Application.Common.Interfaces;
 using Gulafshan.Identity.Domain.Entities;
 using Gulafshan.Identity.Infrastructure.Settings;
@@ -16,13 +17,17 @@ internal sealed class JwtTokenGenerator(
 {
     private readonly JwtSettings _settings = options.Value;
 
-    // Cache the signing key — don't recreate on every call
     private readonly SymmetricSecurityKey _signingKey =
         new(Encoding.UTF8.GetBytes(options.Value.Secret));
 
-    public string GenerateAccessToken(ApplicationUser user, IList<string> roles)
+    public string GenerateAccessToken(
+        ApplicationUser user,
+        IList<string> roles,
+        Guid? customerId = null,
+        Guid? sellerId = null,
+        Guid? storeId = null)
     {
-        var claims = BuildClaims(user, roles);
+        var claims = BuildClaims(user, roles, customerId, sellerId, storeId);
 
         var tokenDescriptor = new SecurityTokenDescriptor
         {
@@ -71,12 +76,16 @@ internal sealed class JwtTokenGenerator(
         }
     }
 
-    private static List<Claim> BuildClaims(ApplicationUser user, IList<string> roles)
+    private static List<Claim> BuildClaims(
+        ApplicationUser user,
+        IList<string> roles,
+        Guid? customerId,
+        Guid? sellerId,
+        Guid? storeId)
     {
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-            new(JwtRegisteredClaimNames.Email, user.Email!),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new(JwtRegisteredClaimNames.Iat,
                 DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(),
@@ -85,6 +94,15 @@ internal sealed class JwtTokenGenerator(
         };
 
         claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
+
+        if (customerId.HasValue)
+            claims.Add(new Claim(GulafashanClaimTypes.CustomerId, customerId.Value.ToString()));
+
+        if (sellerId.HasValue)
+            claims.Add(new Claim(GulafashanClaimTypes.SellerId, sellerId.Value.ToString()));
+
+        if (storeId.HasValue)
+            claims.Add(new Claim(GulafashanClaimTypes.StoreId, storeId.Value.ToString()));
 
         return claims;
     }

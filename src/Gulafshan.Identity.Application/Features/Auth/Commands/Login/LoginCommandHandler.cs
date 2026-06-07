@@ -1,3 +1,4 @@
+using Gulafshan.Client;
 using Gulafshan.Identity.Application.Common.Interfaces;
 using Gulafshan.Identity.Domain.Entities;
 using Gulafshan.Identity.Domain.Errors;
@@ -12,7 +13,8 @@ namespace Gulafshan.Identity.Application.Features.Auth.Commands.Login;
 internal sealed class LoginCommandHandler(
     UserManager<ApplicationUser> userManager,
     IJwtTokenGenerator jwtTokenGenerator,
-    IDateTimeProvider dateTimeProvider)
+    IDateTimeProvider dateTimeProvider,
+    IGulafshanClient gulafshanClient)
     : IRequestHandler<LoginCommand, Result<LoginResponse>>
 {
     public async Task<Result<LoginResponse>> Handle(
@@ -31,7 +33,10 @@ internal sealed class LoginCommandHandler(
             return Result.Failure<LoginResponse>(DomainErrors.User.InvalidCredentials);
 
         var roles = await userManager.GetRolesAsync(user);
-        var accessToken = jwtTokenGenerator.GenerateAccessToken(user, roles);
+
+        var (customerId, sellerId, storeId) = await FetchIdentityIdsAsync(user.Id, roles);
+
+        var accessToken = jwtTokenGenerator.GenerateAccessToken(user, roles, customerId, sellerId, storeId);
         var rawRefreshToken = jwtTokenGenerator.GenerateRefreshToken();
 
         var refreshTokenHash = Convert.ToHexString(
@@ -47,5 +52,43 @@ internal sealed class LoginCommandHandler(
             accessToken,
             rawRefreshToken,
             dateTimeProvider.UtcNow.AddMinutes(15)));
+    }
+
+    private async Task<(Guid? CustomerId, Guid? SellerId, Guid? StoreId)> FetchIdentityIdsAsync(
+        Guid userId,
+        IList<string> roles)
+    {
+        Guid? customerId = null;
+        Guid? sellerId = null;
+        Guid? storeId = null;
+
+        var tasks = new List<Task>();
+
+        if (roles.Contains("Customer"))
+            tasks.Add(FetchCustomerIdAsync());
+
+        if (roles.Contains("Seller"))
+            tasks.Add(FetchSellerIdsAsync());
+
+        await Task.WhenAll(tasks);
+
+        return (customerId, sellerId, storeId);
+
+        async Task FetchCustomerIdAsync()
+        {
+            try { customerId = await gulafshanClient.GetCustomerId(userId); }
+            catch { }
+        }
+
+        async Task FetchSellerIdsAsync()
+        {
+            try
+            {
+                var ids = await gulafshanClient.GetSellerIds(userId);
+                sellerId = ids.SellerId;
+                storeId = ids.StoreId;
+            }
+            catch { }
+        }
     }
 }

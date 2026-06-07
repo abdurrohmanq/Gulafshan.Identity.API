@@ -4,7 +4,13 @@ namespace Gulafshan.Identity.Application.Common.Interfaces;
 
 public interface IJwtTokenGenerator
 {
-    string GenerateAccessToken(ApplicationUser user, IList<string> roles);
+    string GenerateAccessToken(
+        ApplicationUser user,
+        IList<string> roles,
+        Guid? customerId = null,
+        Guid? sellerId = null,
+        Guid? storeId = null);
+
     string GenerateRefreshToken();
     Guid? GetUserIdFromExpiredToken(string token);
 }

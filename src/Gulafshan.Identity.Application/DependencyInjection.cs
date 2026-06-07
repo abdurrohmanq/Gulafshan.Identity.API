@@ -1,4 +1,5 @@
 using FluentValidation;
+using Gulafshan.Client.Extensions;
 using Gulafshan.Identity.Application.Behaviors;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +21,7 @@ public static class DependencyInjection
         });
 
         services.AddValidatorsFromAssembly(assembly);
+        services.AddGulafshanClient();
 
         return services;
     }
