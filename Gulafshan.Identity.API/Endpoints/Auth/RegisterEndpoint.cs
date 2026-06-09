@@ -22,7 +22,7 @@ internal sealed class RegisterEndpoint : IEndpoint
         })
         .WithName("Register")
         .WithTags("Auth")
-        .WithSummary("Yangi foydalanuvchi ro'yxatdan o'tkazish")
+        .WithSummary("Register a new user")
         .AllowAnonymous()
         .Produces<RegisterResponse>(StatusCodes.Status201Created)
         .ProducesProblem(StatusCodes.Status400BadRequest)

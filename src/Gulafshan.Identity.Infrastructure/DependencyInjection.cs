@@ -1,6 +1,6 @@
-using Gulafshan.Identity.Application.Common.Interfaces;
 using Gulafshan.Identity.Domain.Entities;
 using Gulafshan.Identity.Infrastructure.Authentication;
+using Gulafshan.Identity.Application.Common.Interfaces;
 using Gulafshan.Identity.Infrastructure.Persistence;
 using Gulafshan.Identity.Infrastructure.Services;
 using Gulafshan.Identity.Infrastructure.Settings;
@@ -9,8 +9,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using System.Text;
 
 namespace Gulafshan.Identity.Infrastructure;
 
@@ -24,7 +24,8 @@ public static class DependencyInjection
             .AddPersistence(configuration)
             .AddIdentityCore(configuration)
             .AddJwtAuthentication(configuration)
-            .AddServices();
+            .AddServices()
+            .AddGoogleAuth(configuration);
 
         return services;
     }
@@ -58,7 +59,7 @@ public static class DependencyInjection
                 options.Password.RequiredLength = 8;
                 options.Password.RequireNonAlphanumeric = false;
 
-                options.User.RequireUniqueEmail = true;
+                options.User.RequireUniqueEmail = false;
                 options.SignIn.RequireConfirmedEmail = false;
 
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
@@ -74,12 +75,9 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var jwtSettings = configuration
-            .GetSection(JwtSettings.SectionName)
-            .Get<JwtSettings>()!;
+        services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
 
-        services.Configure<JwtSettings>(
-            configuration.GetSection(JwtSettings.SectionName));
+        services.AddSingleton<IRsaKeyProvider, RsaKeyProvider>();
 
         services
             .AddAuthentication(options =>
@@ -87,21 +85,33 @@ public static class DependencyInjection
                 options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
                 options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
             })
-            .AddJwtBearer(options =>
-            {
-                options.TokenValidationParameters = new TokenValidationParameters
+            .AddJwtBearer();
+
+        // Use IConfigureNamedOptions so the configuration targets the "Bearer" scheme specifically.
+        // AddOptions(...).Configure<TDep1, TDep2>() registers as an unnamed IConfigureOptions,
+        // which would only run for Options.DefaultName — not for the named "Bearer" instance.
+        services.AddSingleton<IConfigureOptions<JwtBearerOptions>>(sp =>
+        {
+            var rsaProvider = sp.GetRequiredService<IRsaKeyProvider>();
+            var jwtSettings = sp.GetRequiredService<IOptions<JwtSettings>>();
+            return new ConfigureNamedOptions<JwtBearerOptions>(
+                JwtBearerDefaults.AuthenticationScheme,
+                opts =>
                 {
-                    ValidateIssuer = true,
-                    ValidateAudience = true,
-                    ValidateLifetime = true,
-                    ValidateIssuerSigningKey = true,
-                    ValidIssuer = jwtSettings.Issuer,
-                    ValidAudience = jwtSettings.Audience,
-                    IssuerSigningKey = new SymmetricSecurityKey(
-                        Encoding.UTF8.GetBytes(jwtSettings.Secret)),
-                    ClockSkew = TimeSpan.Zero
-                };
-            });
+                    opts.MapInboundClaims = false;
+                    opts.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,
+                        ValidateAudience = true,
+                        ValidateLifetime = true,
+                        ValidateIssuerSigningKey = true,
+                        ValidIssuer = jwtSettings.Value.Issuer,
+                        ValidAudience = jwtSettings.Value.Audience,
+                        IssuerSigningKey = rsaProvider.GetValidationKey(),
+                        ClockSkew = TimeSpan.Zero
+                    };
+                });
+        });
 
         services.AddAuthorization();
 
@@ -116,7 +126,16 @@ public static class DependencyInjection
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<IRefreshTokenCache, RefreshTokenCache>();
+        services.AddScoped<IGoogleTokenValidator, GoogleTokenValidator>();
 
+        return services;
+    }
+
+    private static IServiceCollection AddGoogleAuth(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.Configure<GoogleSettings>(configuration.GetSection(GoogleSettings.SectionName));
         return services;
     }
 }

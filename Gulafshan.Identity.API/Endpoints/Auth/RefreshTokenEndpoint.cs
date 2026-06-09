@@ -22,7 +22,7 @@ internal sealed class RefreshTokenEndpoint : IEndpoint
         })
         .WithName("RefreshToken")
         .WithTags("Auth")
-        .WithSummary("Access tokenni yangilash")
+        .WithSummary("Refresh the access token")
         .AllowAnonymous()
         .Produces<RefreshTokenResponse>(StatusCodes.Status200OK)
         .ProducesProblem(StatusCodes.Status401Unauthorized);

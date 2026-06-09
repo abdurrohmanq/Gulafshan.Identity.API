@@ -4,9 +4,12 @@ public sealed class JwtSettings
 {
     public const string SectionName = "Jwt";
 
-    public string Secret { get; init; } = string.Empty;
     public string Issuer { get; init; } = string.Empty;
     public string Audience { get; init; } = string.Empty;
     public int AccessTokenExpiryMinutes { get; init; } = 15;
     public int RefreshTokenExpiryDays { get; init; } = 7;
+
+    // Path to PEM-encoded RSA private key.
+    // In production override with an absolute path from a secret store or env var.
+    public string PrivateKeyPath { get; init; } = "keys/identity-rsa.pem";
 }

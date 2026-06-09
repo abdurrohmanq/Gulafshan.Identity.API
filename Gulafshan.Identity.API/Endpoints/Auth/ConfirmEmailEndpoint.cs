@@ -23,7 +23,7 @@ internal sealed class ConfirmEmailEndpoint : IEndpoint
         })
         .WithName("ConfirmEmail")
         .WithTags("Auth")
-        .WithSummary("Emailni tasdiqlash")
+        .WithSummary("Confirm email address")
         .AllowAnonymous()
         .Produces(StatusCodes.Status200OK)
         .ProducesProblem(StatusCodes.Status400BadRequest)

@@ -24,7 +24,7 @@ internal sealed class AssignRoleEndpoint : IEndpoint
         })
         .WithName("AssignRole")
         .WithTags("Users")
-        .WithSummary("Foydalanuvchiga rol berish (faqat Admin)")
+        .WithSummary("Assign a role to a user (Admin only)")
         .RequireAuthorization(policy => policy.RequireRole("Admin"))
         .Produces(StatusCodes.Status204NoContent)
         .ProducesProblem(StatusCodes.Status400BadRequest)

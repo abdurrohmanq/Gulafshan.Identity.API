@@ -27,7 +27,7 @@ internal sealed class LogoutEndpoint : IEndpoint
         })
         .WithName("Logout")
         .WithTags("Auth")
-        .WithSummary("Tizimdan chiqish")
+        .WithSummary("Sign out and revoke tokens")
         .RequireAuthorization()
         .Produces(StatusCodes.Status204NoContent)
         .ProducesProblem(StatusCodes.Status401Unauthorized);

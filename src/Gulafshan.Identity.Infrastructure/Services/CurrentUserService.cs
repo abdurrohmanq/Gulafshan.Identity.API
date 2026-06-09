@@ -12,7 +12,9 @@ internal sealed class CurrentUserService(IHttpContextAccessor httpContextAccesso
     {
         get
         {
-            var sub = User?.FindFirstValue(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub);
+            // MapInboundClaims = false → sub stays as "sub"; fallback covers any future config change
+            var sub = User?.FindFirstValue(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub)
+                      ?? User?.FindFirstValue(ClaimTypes.NameIdentifier);
             return Guid.TryParse(sub, out var guid) ? guid : null;
         }
     }

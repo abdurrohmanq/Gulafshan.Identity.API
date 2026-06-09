@@ -22,7 +22,7 @@ internal sealed class ForgotPasswordEndpoint : IEndpoint
         })
         .WithName("ForgotPassword")
         .WithTags("Auth")
-        .WithSummary("Parolni tiklash uchun so'rov")
+        .WithSummary("Request a password reset link")
         .AllowAnonymous()
         .Produces(StatusCodes.Status200OK)
         .ProducesProblem(StatusCodes.Status400BadRequest);

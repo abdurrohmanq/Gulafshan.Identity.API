@@ -24,7 +24,7 @@ internal sealed class RevokeRoleEndpoint : IEndpoint
         })
         .WithName("RevokeRole")
         .WithTags("Users")
-        .WithSummary("Foydalanuvchidan rol olish (faqat Admin)")
+        .WithSummary("Revoke a role from a user (Admin only)")
         .RequireAuthorization(policy => policy.RequireRole("Admin"))
         .Produces(StatusCodes.Status204NoContent)
         .ProducesProblem(StatusCodes.Status400BadRequest)

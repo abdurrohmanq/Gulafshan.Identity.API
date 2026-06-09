@@ -21,7 +21,7 @@ internal sealed class GetCurrentUserEndpoint : IEndpoint
         })
         .WithName("GetCurrentUser")
         .WithTags("Users")
-        .WithSummary("Joriy foydalanuvchi ma'lumotlari")
+        .WithSummary("Get current authenticated user details")
         .RequireAuthorization()
         .Produces<CurrentUserResponse>(StatusCodes.Status200OK)
         .ProducesProblem(StatusCodes.Status401Unauthorized)

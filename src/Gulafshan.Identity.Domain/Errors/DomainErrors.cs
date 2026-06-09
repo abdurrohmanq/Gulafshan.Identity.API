@@ -30,4 +30,10 @@ public static class DomainErrors
         public static readonly Error InvalidAccessToken =
             Error.Unauthorized("Token.Invalid", "Access token yaroqsiz.");
     }
+
+    public static class Google
+    {
+        public static readonly Error InvalidToken =
+            Error.Unauthorized("Google.InvalidToken", "Google token yaroqsiz yoki muddati o'tgan.");
+    }
 }

@@ -22,7 +22,7 @@ internal sealed class LoginEndpoint : IEndpoint
         })
         .WithName("Login")
         .WithTags("Auth")
-        .WithSummary("Foydalanuvchi tizimga kirish")
+        .WithSummary("Sign in with email and password")
         .AllowAnonymous()
         .Produces<LoginResponse>(StatusCodes.Status200OK)
         .ProducesProblem(StatusCodes.Status400BadRequest)

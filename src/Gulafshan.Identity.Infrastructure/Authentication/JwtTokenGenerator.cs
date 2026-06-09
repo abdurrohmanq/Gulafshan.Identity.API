@@ -1,7 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
-using System.Text;
 using Gulafshan.Identity.Application.Common;
 using Gulafshan.Identity.Application.Common.Interfaces;
 using Gulafshan.Identity.Domain.Entities;
@@ -13,12 +12,10 @@ namespace Gulafshan.Identity.Infrastructure.Authentication;
 
 internal sealed class JwtTokenGenerator(
     IOptions<JwtSettings> options,
+    IRsaKeyProvider rsaKeyProvider,
     IDateTimeProvider dateTimeProvider) : IJwtTokenGenerator
 {
     private readonly JwtSettings _settings = options.Value;
-
-    private readonly SymmetricSecurityKey _signingKey =
-        new(Encoding.UTF8.GetBytes(options.Value.Secret));
 
     public string GenerateAccessToken(
         ApplicationUser user,
@@ -35,14 +32,14 @@ internal sealed class JwtTokenGenerator(
             Expires = dateTimeProvider.UtcNow.AddMinutes(_settings.AccessTokenExpiryMinutes),
             Issuer = _settings.Issuer,
             Audience = _settings.Audience,
+            // kid header is set automatically from rsaKeyProvider.GetSigningKey().KeyId
             SigningCredentials = new SigningCredentials(
-                _signingKey,
-                SecurityAlgorithms.HmacSha256Signature)
+                rsaKeyProvider.GetSigningKey(),
+                SecurityAlgorithms.RsaSha256)
         };
 
         var handler = new JwtSecurityTokenHandler();
-        var token = handler.CreateToken(tokenDescriptor);
-        return handler.WriteToken(token);
+        return handler.WriteToken(handler.CreateToken(tokenDescriptor));
     }
 
     public string GenerateRefreshToken()
@@ -58,11 +55,12 @@ internal sealed class JwtTokenGenerator(
             ValidateAudience = false,
             ValidateIssuer = false,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = _signingKey,
+            IssuerSigningKey = rsaKeyProvider.GetValidationKey(),
             ValidateLifetime = false
         };
 
-        var handler = new JwtSecurityTokenHandler();
+        // Disable default inbound claim mapping so "sub" stays as "sub" (not remapped to NameIdentifier)
+        var handler = new JwtSecurityTokenHandler { MapInboundClaims = false };
 
         try
         {

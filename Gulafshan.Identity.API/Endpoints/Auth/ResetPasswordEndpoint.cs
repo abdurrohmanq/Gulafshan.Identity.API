@@ -22,7 +22,7 @@ internal sealed class ResetPasswordEndpoint : IEndpoint
         })
         .WithName("ResetPassword")
         .WithTags("Auth")
-        .WithSummary("Parolni tiklash")
+        .WithSummary("Reset password using a reset token")
         .AllowAnonymous()
         .Produces(StatusCodes.Status200OK)
         .ProducesProblem(StatusCodes.Status400BadRequest)

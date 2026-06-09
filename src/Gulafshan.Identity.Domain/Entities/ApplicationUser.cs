@@ -44,6 +44,48 @@ public sealed class ApplicationUser : IdentityUser<Guid>
         return user;
     }
 
+    public static ApplicationUser CreateWithPhone(string phoneNumber, string? fullName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(phoneNumber);
+
+        var user = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            PhoneNumber = phoneNumber,
+            UserName = phoneNumber,
+            NormalizedUserName = phoneNumber.ToUpperInvariant(),
+            FullName = fullName?.Trim() ?? string.Empty,
+            IsActive = true,
+            CreatedAtUtc = DateTime.UtcNow,
+            UpdatedAtUtc = DateTime.UtcNow,
+        };
+
+        user._domainEvents.Add(new UserRegisteredDomainEvent(user.Id, phoneNumber));
+        return user;
+    }
+
+    public static ApplicationUser CreateWithGoogle(string email, string? fullName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(email);
+
+        var user = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = email.ToLowerInvariant(),
+            UserName = email.ToLowerInvariant(),
+            NormalizedEmail = email.ToUpperInvariant(),
+            NormalizedUserName = email.ToUpperInvariant(),
+            FullName = fullName?.Trim() ?? string.Empty,
+            EmailConfirmed = true,
+            IsActive = true,
+            CreatedAtUtc = DateTime.UtcNow,
+            UpdatedAtUtc = DateTime.UtcNow,
+        };
+
+        user._domainEvents.Add(new UserRegisteredDomainEvent(user.Id, email));
+        return user;
+    }
+
     public void SetRefreshToken(string tokenHash, DateTime expiryUtc)
     {
         RefreshTokenHash = tokenHash;
