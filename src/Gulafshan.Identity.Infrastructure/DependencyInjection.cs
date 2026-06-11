@@ -1,3 +1,4 @@
+using Gulafshan.Client;
 using Gulafshan.Identity.Domain.Entities;
 using Gulafshan.Identity.Infrastructure.Authentication;
 using Gulafshan.Identity.Application.Common.Interfaces;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -108,7 +110,10 @@ public static class DependencyInjection
                         ValidIssuer = jwtSettings.Value.Issuer,
                         ValidAudience = jwtSettings.Value.Audience,
                         IssuerSigningKey = rsaProvider.GetValidationKey(),
-                        ClockSkew = TimeSpan.Zero
+                        ClockSkew = TimeSpan.Zero,
+                        // MapInboundClaims = false → JWT short-form names kept as-is ("sub", "role")
+                        NameClaimType = System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub,
+                        RoleClaimType = "role"
                     };
                 });
         });
