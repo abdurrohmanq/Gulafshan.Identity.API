@@ -13,4 +13,10 @@ public interface IJwtTokenGenerator
 
     string GenerateRefreshToken();
     Guid? GetUserIdFromExpiredToken(string token);
+
+    /// <summary>Access token amal qilish muddati (UtcNow + sozlamadagi daqiqalar).</summary>
+    DateTime GetAccessTokenExpiry();
+
+    /// <summary>Refresh token amal qilish muddati (UtcNow + sozlamadagi kunlar).</summary>
+    DateTime GetRefreshTokenExpiry();
 }

@@ -7,7 +7,7 @@ namespace Gulafshan.Identity.Infrastructure.Persistence.Seeders;
 
 public static class RoleSeeder
 {
-    private static readonly string[] Roles = ["Customer", "Seller", "Admin"];
+    private static readonly string[] Roles = ["Customer", "Seller", "Admin", "SuperAdmin"];
 
     public static async Task SeedAsync(IServiceProvider serviceProvider)
     {

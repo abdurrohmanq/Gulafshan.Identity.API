@@ -48,6 +48,12 @@ internal sealed class JwtTokenGenerator(
         return Convert.ToBase64String(randomBytes);
     }
 
+    public DateTime GetAccessTokenExpiry() =>
+        dateTimeProvider.UtcNow.AddMinutes(_settings.AccessTokenExpiryMinutes);
+
+    public DateTime GetRefreshTokenExpiry() =>
+        dateTimeProvider.UtcNow.AddDays(_settings.RefreshTokenExpiryDays);
+
     public Guid? GetUserIdFromExpiredToken(string token)
     {
         var validationParameters = new TokenValidationParameters

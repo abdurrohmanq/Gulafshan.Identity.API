@@ -23,6 +23,15 @@ try
 
     builder.Services.AddOpenApi();
 
+    const string corsPolicy = "WebApp";
+    var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+        ?? ["http://localhost:4200", "https://localhost:4200"];
+    builder.Services.AddCors(options =>
+        options.AddPolicy(corsPolicy, policy =>
+            policy.WithOrigins(allowedOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod()));
+
     var app = builder.Build();
 
     if (!app.Environment.IsDevelopment())
@@ -46,6 +55,7 @@ try
     app.UseMiddleware<ExceptionHandlingMiddleware>();
     app.UseSerilogRequestLogging();
     app.UseHttpsRedirection();
+    app.UseCors(corsPolicy);
     app.UseAuthentication();
     app.UseAuthorization();
     app.UseRateLimiter();

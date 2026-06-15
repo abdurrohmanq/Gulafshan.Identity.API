@@ -13,7 +13,6 @@ namespace Gulafshan.Identity.Application.Features.Auth.Commands.RefreshToken;
 internal sealed class RefreshTokenCommandHandler(
     UserManager<ApplicationUser> userManager,
     IJwtTokenGenerator jwtTokenGenerator,
-    IDateTimeProvider dateTimeProvider,
     IGulafshanClient gulafshanClient)
     : IRequestHandler<RefreshTokenCommand, Result<RefreshTokenResponse>>
 {
@@ -45,15 +44,14 @@ internal sealed class RefreshTokenCommandHandler(
         var newRefreshTokenHash = Convert.ToHexString(
             SHA256.HashData(Encoding.UTF8.GetBytes(newRawRefreshToken)));
 
-        var expiryUtc = dateTimeProvider.UtcNow.AddDays(7);
-        user.SetRefreshToken(newRefreshTokenHash, expiryUtc);
+        user.SetRefreshToken(newRefreshTokenHash, jwtTokenGenerator.GetRefreshTokenExpiry());
 
         await userManager.UpdateAsync(user);
 
         return Result.Success(new RefreshTokenResponse(
             newAccessToken,
             newRawRefreshToken,
-            dateTimeProvider.UtcNow.AddMinutes(15)));
+            jwtTokenGenerator.GetAccessTokenExpiry()));
     }
 
     private async Task<(Guid? CustomerId, Guid? SellerId, Guid? StoreId)> FetchIdentityIdsAsync(
@@ -64,33 +62,23 @@ internal sealed class RefreshTokenCommandHandler(
         Guid? sellerId = null;
         Guid? storeId = null;
 
-        var tasks = new List<Task>();
-
         if (roles.Contains("Customer"))
-            tasks.Add(FetchCustomerIdAsync());
-
-        if (roles.Contains("Seller"))
-            tasks.Add(FetchSellerIdsAsync());
-
-        await Task.WhenAll(tasks);
-
-        return (customerId, sellerId, storeId);
-
-        async Task FetchCustomerIdAsync()
         {
             try { customerId = await gulafshanClient.GetCustomerId(userId); }
             catch { }
         }
 
-        async Task FetchSellerIdsAsync()
+        // GetSellerIds faqat Active sotuvchini qaytaradi — muvaffaqiyat = token "Seller" rolini oladi.
+        try
         {
-            try
-            {
-                var ids = await gulafshanClient.GetSellerIds(userId);
-                sellerId = ids.SellerId;
-                storeId = ids.StoreId;
-            }
-            catch { }
+            var ids = await gulafshanClient.GetSellerIds(userId);
+            sellerId = ids.SellerId;
+            storeId = ids.StoreId;
+            if (!roles.Contains("Seller"))
+                roles.Add("Seller");
         }
+        catch { }
+
+        return (customerId, sellerId, storeId);
     }
 }

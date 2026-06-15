@@ -57,5 +57,6 @@ public static class ApiServiceExtensions
     {
         await Infrastructure.Persistence.Seeders.RoleSeeder.SeedAsync(app.Services);
         await Infrastructure.Persistence.Seeders.AdminUserSeeder.SeedAsync(app.Services);
+        await Infrastructure.Persistence.Seeders.SuperAdminUserSeeder.SeedAsync(app.Services);
     }
 }

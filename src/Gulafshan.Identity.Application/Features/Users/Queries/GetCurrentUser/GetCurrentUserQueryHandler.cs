@@ -1,3 +1,4 @@
+using Gulafshan.Client;
 using Gulafshan.Identity.Application.Common.Interfaces;
 using Gulafshan.Identity.Domain.Entities;
 using Gulafshan.Identity.Domain.Errors;
@@ -9,7 +10,8 @@ namespace Gulafshan.Identity.Application.Features.Users.Queries.GetCurrentUser;
 
 internal sealed class GetCurrentUserQueryHandler(
     UserManager<ApplicationUser> userManager,
-    ICurrentUserService currentUserService)
+    ICurrentUserService currentUserService,
+    IGulafshanClient gulafshanClient)
     : IRequestHandler<GetCurrentUserQuery, Result<CurrentUserResponse>>
 {
     public async Task<Result<CurrentUserResponse>> Handle(
@@ -24,6 +26,15 @@ internal sealed class GetCurrentUserQueryHandler(
             return Result.Failure<CurrentUserResponse>(DomainErrors.User.NotFound);
 
         var roles = await userManager.GetRolesAsync(user);
+
+        // GetSellerIds faqat Active sotuvchini qaytaradi — muvaffaqiyat bo'lsa "Seller" rolini aks ettiramiz.
+        try
+        {
+            await gulafshanClient.GetSellerIds(user.Id);
+            if (!roles.Contains("Seller"))
+                roles.Add("Seller");
+        }
+        catch { }
 
         return Result.Success(new CurrentUserResponse(
             user.Id,
