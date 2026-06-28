@@ -25,6 +25,12 @@ public static class DomainErrors
             Error.Unauthorized("User.EmailNotConfirmed", "Email tasdiqlanmagan. Pochtangizni tekshiring.");
     }
 
+    public static class Admin
+    {
+        public static readonly Error CannotRemoveSelf =
+            Error.Conflict("Admin.CannotRemoveSelf", "O'zingizni adminlar ro'yxatidan o'chira olmaysiz.");
+    }
+
     public static class Token
     {
         public static readonly Error InvalidAccessToken =
