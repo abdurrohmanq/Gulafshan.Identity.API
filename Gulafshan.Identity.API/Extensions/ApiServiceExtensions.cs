@@ -2,6 +2,7 @@ using Gulafshan.Identity.API.Common;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 using System.Threading.RateLimiting;
+using Gulafshan.Identity.API.Services;
 
 namespace Gulafshan.Identity.API.Extensions;
 
@@ -9,6 +10,8 @@ public static class ApiServiceExtensions
 {
     public static IServiceCollection AddApiServices(this IServiceCollection services)
     {
+        services.AddSingleton<TelegramLoginService>();
+        services.AddHostedService<TelegramLoginWorker>();
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -21,6 +24,15 @@ public static class ApiServiceExtensions
                         PermitLimit = 10,
                         Window = TimeSpan.FromMinutes(1),
                         QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                        QueueLimit = 0
+                    }));
+            options.AddPolicy("telegram-poll", context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 120,
+                        Window = TimeSpan.FromMinutes(1),
                         QueueLimit = 0
                     }));
         });
