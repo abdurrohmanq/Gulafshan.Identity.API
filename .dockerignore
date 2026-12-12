@@ -28,3 +28,7 @@ README.md
 !.git/config
 !.git/packed-refs
 !.git/refs/heads/**
+# Maxfiy kalitlar image ichiga tushmasin (prod kalit volume orqali ulanadi)
+**/keys/*.pem
+**/appsettings.Development.json
+**/logs

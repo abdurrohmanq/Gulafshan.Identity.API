@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using Gulafshan.Identity.API.Extensions;
 using Gulafshan.Identity.API.Middleware;
 using Gulafshan.Identity.Application;
@@ -22,6 +23,15 @@ try
         .AddApiServices();
 
     builder.Services.AddOpenApi();
+
+    // nginx (reverse proxy) ortida: asl sxema (https) va mijoz IP'sini X-Forwarded-* dan olamiz.
+    // API konteyneri tashqariga port ochmaydi, faqat ichki docker tarmog'idagi nginx orqali kiriladi.
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    });
 
     const string corsPolicy = "WebApp";
     var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
@@ -52,6 +62,7 @@ try
         }
     }
 
+    app.UseForwardedHeaders();
     app.UseMiddleware<ExceptionHandlingMiddleware>();
     app.UseSerilogRequestLogging();
     app.UseHttpsRedirection();
