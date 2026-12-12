@@ -22,7 +22,7 @@ internal sealed class ForgotPasswordCommandHandler(
             return Result.Success();
 
         var resetToken = await userManager.GeneratePasswordResetTokenAsync(user);
-        var resetLink = $"https://gulafshan.uz/reset-password?token={Uri.EscapeDataString(resetToken)}&email={Uri.EscapeDataString(user.Email!)}";
+        var resetLink = $"https://gulafshon.uz/reset-password?token={Uri.EscapeDataString(resetToken)}&email={Uri.EscapeDataString(user.Email!)}";
 
         await emailService.SendPasswordResetAsync(
             user.Email!,
