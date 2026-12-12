@@ -1,30 +1,26 @@
-# See https://aka.ms/customizecontainer to learn how to customize your debug container and how Visual Studio uses this Dockerfile to build your images for faster debugging.
+# Production image. Build context: repo ildizi
+#   docker build -f Gulafshan.Identity.API/Dockerfile .
 
-# This stage is used when running from VS in fast mode (Default for Debug configuration)
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
-USER $APP_UID
 WORKDIR /app
 EXPOSE 8080
-EXPOSE 8081
+# keys/ (RSA kalit, volume) va logs/ (Serilog fayl) ilova foydalanuvchisi yoza oladigan bo'lishi kerak
+RUN mkdir -p /app/keys /app/logs && chown -R $APP_UID /app/keys /app/logs
+USER $APP_UID
 
-
-# This stage is used to build the service project
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
+# Avval faqat csproj fayllar: restore qatlami kod o'zgarganda keshdan olinadi
+COPY ["src/Gulafshan.Identity.Domain/Gulafshan.Identity.Domain.csproj", "src/Gulafshan.Identity.Domain/"]
+COPY ["src/Gulafshan.Identity.Application/Gulafshan.Identity.Application.csproj", "src/Gulafshan.Identity.Application/"]
+COPY ["src/Gulafshan.Identity.Infrastructure/Gulafshan.Identity.Infrastructure.csproj", "src/Gulafshan.Identity.Infrastructure/"]
 COPY ["Gulafshan.Identity.API/Gulafshan.Identity.API.csproj", "Gulafshan.Identity.API/"]
-RUN dotnet restore "./Gulafshan.Identity.API/Gulafshan.Identity.API.csproj"
+RUN dotnet restore "Gulafshan.Identity.API/Gulafshan.Identity.API.csproj"
 COPY . .
-WORKDIR "/src/Gulafshan.Identity.API"
-RUN dotnet build "./Gulafshan.Identity.API.csproj" -c $BUILD_CONFIGURATION -o /app/build
+RUN dotnet publish "Gulafshan.Identity.API/Gulafshan.Identity.API.csproj" -c $BUILD_CONFIGURATION -o /app/publish --no-restore /p:UseAppHost=false
 
-# This stage is used to publish the service project to be copied to the final stage
-FROM build AS publish
-ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "./Gulafshan.Identity.API.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
-
-# This stage is used in production or when running from VS in regular mode (Default when not using the Debug configuration)
 FROM base AS final
 WORKDIR /app
-COPY --from=publish /app/publish .
+COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "Gulafshan.Identity.API.dll"]
